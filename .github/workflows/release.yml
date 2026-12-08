@@ -1,0 +1,42 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # Release binaries use the latest stable Go; go.mod only sets the
+      # minimum, which CI tests separately.
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          check-latest: true
+      - run: go test -race ./...
+      - name: Refuse a dirty tree
+        run: test -z "$(git status --porcelain)"
+      - name: Build every platform
+        run: ./build-release.sh "$GITHUB_REF_NAME"
+      - name: Check the build
+        run: |
+          test "$(cat dist/VERSION)" = "$GITHUB_REF_NAME"
+          test -f "dist/sdmux-src-$GITHUB_REF_NAME.tar.gz"
+          (cd dist && sha256sum -c SHA256SUMS)
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=""
+          case "$GITHUB_REF_NAME" in *-*) pre="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* $pre \
+            --title "sdmux $GITHUB_REF_NAME" \
+            --notes "See [CHANGELOG.md](https://github.com/bretmlw/sdmux/blob/$GITHUB_REF_NAME/CHANGELOG.md) for what changed. Check downloads against SHA256SUMS."

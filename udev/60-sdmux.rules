@@ -1,0 +1,31 @@
+# Remote microSD & UART (sdmux)
+#
+# Lets members of "plugdev", and the user logged in at the local seat, switch
+# the card: sdmux sends the CP2102N's GPIO vendor requests through usbfs,
+# which needs write access to /dev/bus/usb/BBB/DDD. Only CP2102Ns sitting
+# behind a WCH hub (the board's CH334R) are matched, so ordinary CP210x
+# dongles keep their default permissions.
+#
+# It also keeps the CP2102N out of USB autosuspend (power/control=on). While
+# suspended the CP2102N drives its pins to their configured suspend values,
+# which may put the card back on the target; power-saving tools such as TLP
+# and powertop enable autosuspend.
+#
+# Install with "sudo sdmux setup", or by hand:
+#   sudo cp 60-sdmux.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload && sudo udevadm trigger
+
+# Two lines on purpose: on a system without a "plugdev" group, udev rejects
+# the line that names it, and the access tag and autosuspend setting on the
+# first line must not be lost with it.
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="10c4", ATTR{idProduct}=="ea60", ATTRS{idVendor}=="1a86", MODE="0660", TAG+="uaccess", ATTR{power/control}="on"
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="10c4", ATTR{idProduct}=="ea60", ATTRS{idVendor}=="1a86", GROUP="plugdev"
+
+# Optional: let plugdev write to the board's card reader, so flashing does not
+# need root or the "disk" group (which grants access to every disk).
+# 05e3:0751 is the GL823K's standard ID, so this also matches ordinary
+# GL823K card readers plugged into the same machine; their disks would become
+# writable by plugdev too. Keep both the vendor and product match: matching
+# on the vendor alone would also expose disks behind other Genesys parts.
+#
+# SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", ATTRS{idVendor}=="05e3", ATTRS{idProduct}=="0751", GROUP="plugdev", MODE="0660"
