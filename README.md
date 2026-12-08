@@ -418,7 +418,7 @@ Read [docs/INTEGRATION.md](docs/INTEGRATION.md) before building on the library: 
 
 | Part | Status |
 |---|---|
-| Linux | Tested on the first board: discovery, switching, flashing with verify, the serial console. Host: an Orange Pi 6 (arm64, Ubuntu 26.04). Target: a Raspberry Pi 5 booting through the board at full UHS-I speed (SDR104) |
+| Linux | Tested on the first board: discovery, switching, flashing with verify, the serial console, and two boards on one host. Host: an Orange Pi 6 (arm64, Ubuntu 26.04). Target: a Raspberry Pi 5 booting through the board at full UHS-I speed (SDR104) |
 | macOS | The board's USB IDs and hub ports have been read on a Mac with macOS's own tools, but `sdmux` itself hasn't been run on a Mac yet |
 | Windows | Builds and passes static checks, but hasn't been run on hardware yet |
 | Simulator and core logic | Covered by the test suite on every platform |
@@ -435,7 +435,7 @@ Read [docs/INTEGRATION.md](docs/INTEGRATION.md) before building on the library: 
   - Check the TX/RX crossover and the baud rate.
   - Check the target actually outputs its console on those pins. On a **Raspberry Pi 5**, the default console is the small 3-pin debug connector, not GPIO14/15 on the 40-pin header. Add `dtparam=uart0_console` to `/boot/firmware/config.txt` to move it to pins 8 (TX) and 10 (RX). The Pi 5's bootloader output only ever appears on the debug connector.
 - **The console shows only a login prompt:** many images boot with `quiet` or a low `loglevel`. Change the kernel command line to see the full boot log.
-- **Raspberry Pi 5 stays in standby after its power is restored:** this has been seen with the board fitted, and the cause isn't known yet. Pressing the Pi's power button boots it. If you automate power cycling, detect a boot timeout rather than assuming the target came up.
+- **Raspberry Pi 5 stays in standby after its power is restored:** this has been seen with the board fitted, but not every time, and the cause isn't known yet. Pressing the Pi's power button boots it. If you automate power cycling, detect a boot timeout rather than assuming the target came up.
 
 ## Documentation
 
